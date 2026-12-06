@@ -1,4 +1,4 @@
-/* Somtoday Card v0.4.0 */
+/* Somtoday Card v0.4.1 */
 (() => {
   // src/helpers.js
   var VIEWS = [
@@ -697,6 +697,8 @@
       handled: "Handled",
       no_messages: "No messages",
       unread: "Unread",
+      sent: "Sent",
+      to: "To",
       from: "From",
       attachments: "attachments",
       notice: "Somtoday notice",
@@ -823,6 +825,8 @@
       handled: "Afgehandeld",
       no_messages: "Geen berichten",
       unread: "Ongelezen",
+      sent: "Verzonden",
+      to: "Aan",
       from: "Van",
       attachments: "bijlagen",
       notice: "Melding van Somtoday",
@@ -847,7 +851,7 @@
   };
 
   // src/somtoday-card.js
-  var VERSION = true ? "0.4.0" : "dev";
+  var VERSION = true ? "0.4.1" : "dev";
   var DAY_VIEWS = ["day", "tomorrow", "changes"];
   var ALL_STUDENTS = -1;
   var getLit = () => {
@@ -1351,6 +1355,8 @@
     .message .sender { grid-column: 2; color: var(--secondary-text-color); font-size: 0.78rem; }
     .message .when { grid-row: 1; grid-column: 3; color: var(--secondary-text-color); font-size: 0.78rem; white-space: nowrap; }
     .message .body { padding: 0 12px 12px 28px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.88rem; }
+    details.message.sent { border-left-style: dashed; }
+    .sent-chip { margin-right: 6px; border-radius: 999px; padding: 1px 7px; font-size: 0.7rem; font-weight: 700; vertical-align: 1px; color: var(--primary-text-color); background: color-mix(in srgb, var(--secondary-text-color) 18%, transparent); }
     .tab .unread-count { display: inline-block; min-width: 1.3em; margin-left: 4px; padding: 0 4px; border-radius: 999px; font-size: 0.72rem; background: var(--error-color); color: white; }
     ha-dialog {
       --mdc-dialog-min-width: min(520px, calc(100vw - 32px));
@@ -1793,15 +1799,20 @@
       const locale = this._locale();
       return html`<div class="list">
       ${messages.map(
-        (message) => html`<details class="message ${message.unread ? "unread" : ""}">
+        (message) => {
+          const sent = message.folder === "sent";
+          const recipients = Array.isArray(message.recipients) ? message.recipients.filter(Boolean) : [];
+          const who = sent ? recipients.length ? `${this._t("to")} ${recipients.join(", ")}` : "" : message.sender || "";
+          return html`<details class="message ${message.unread ? "unread" : ""} ${sent ? "sent" : ""}">
           <summary>
             <span class="dot" title=${message.unread ? this._t("unread") : ""}></span>
-            <span class="subject">${message.subject || "\u2014"}${message.message_count > 1 ? ` (${message.message_count})` : ""}</span>
+            <span class="subject">${sent ? html`<span class="sent-chip">${this._t("sent")}</span>` : ""}${message.subject || "\u2014"}${message.message_count > 1 ? ` (${message.message_count})` : ""}</span>
             <span class="when">${formatDate(message.sent, locale)}</span>
-            <span class="sender">${message.sender || ""}${Array.isArray(message.attachments) && message.attachments.length ? html` · <ha-icon icon="mdi:paperclip"></ha-icon> ${message.attachments.length} ${this._t("attachments")}` : Number(message.attachments) > 0 ? ` \xB7 ${message.attachments} ${this._t("attachments")}` : ""}</span>
+            <span class="sender">${who}${Array.isArray(message.attachments) && message.attachments.length ? html` · <ha-icon icon="mdi:paperclip"></ha-icon> ${message.attachments.length} ${this._t("attachments")}` : Number(message.attachments) > 0 ? ` \xB7 ${message.attachments} ${this._t("attachments")}` : ""}</span>
           </summary>
           ${message.body ? html`<div class="body">${message.body}</div>` : ""}
-        </details>`
+        </details>`;
+        }
       )}
     </div>`;
     }
