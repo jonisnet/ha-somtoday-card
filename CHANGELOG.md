@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+### Added
+
+- **Sent messages.** With Somtoday 0.2.1 the Messages view also shows what the
+  account sent itself (_Verzonden items_), marked _Verzonden_ and with who it
+  went to (_Aan …_) instead of a sender. With an older integration nothing
+  changes.
+
 ## 0.4.0
 
 Needs Somtoday 0.2.0 or newer for the new parts; with an older integration the
