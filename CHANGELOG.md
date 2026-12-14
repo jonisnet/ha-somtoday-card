@@ -10,6 +10,12 @@
 
 ### Fixed
 
+- **Editor fields on Home Assistant 2026.12.** Home Assistant removed the text-field and
+  switch-label elements the editor used, so the title, the children's names, the switch labels and
+  the sensor pickers had disappeared. The editor now uses Home Assistant's form, on every version.
+- **Card missing after a fresh load.** The card borrowed Lit from Home Assistant's own elements and
+  failed when it loaded before them (a direct link, a wall tablet after a restart). Lit is now
+  bundled.
 - **Card editor in Dutch.** Every label in the editor is translated; the start view shows its
   names instead of internal keys.
 

@@ -18,5 +18,8 @@
     "eslint": "^9.34.0",
     "prettier": "^3.6.2",
     "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "lit": "^3.3.3"
   }
 }
