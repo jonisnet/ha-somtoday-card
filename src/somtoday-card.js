@@ -1616,6 +1616,23 @@ class SomtodayCardEditor extends LitElement {
       font-size: 0.85rem;
       margin: -4px 0 0;
     }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-row ha-textfield {
+      flex: 1;
+    }
+    .color-row input[type="color"] {
+      width: 44px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      background: none;
+      cursor: pointer;
+    }
     .toggles {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -1623,6 +1640,11 @@ class SomtodayCardEditor extends LitElement {
     }
   `;
   setConfig(config) {
+    // Keep half-typed colour rows across our own echo, but pick up a change made in YAML.
+    const complete = Object.fromEntries(
+      (this._rows || []).filter(([subject, color]) => subject && subject.trim() && color).map(([s, c]) => [s.trim(), c]),
+    );
+    if (JSON.stringify(complete) !== JSON.stringify(config.subject_colors || {})) this._rows = null;
     this._config = { ...config, students: normalizeStudents(config) };
   }
   /**
@@ -1639,6 +1661,21 @@ class SomtodayCardEditor extends LitElement {
       @selected=${(event) => {
         const chosen = event.detail?.value ?? event.target.value;
         if (chosen !== undefined && chosen !== null && chosen !== "" && chosen !== value) this._set(key, chosen);
+      }}
+      @closed=${(event) => event.stopPropagation()}
+      >${options.map((option) => html`<mwc-list-item .value=${option.value}>${option.label}</mwc-list-item>`)}</ha-select
+    >`;
+  }
+
+  /** Same dropdown as _select, for a value that does not live at the top of the config. */
+  _studentSelect(label, value, options, onChange) {
+    return html`<ha-select
+      .label=${label}
+      .value=${value}
+      .options=${options}
+      @selected=${(event) => {
+        const chosen = event.detail?.value ?? event.target.value;
+        if (chosen !== undefined && chosen !== null && chosen !== "" && chosen !== value) onChange(chosen);
       }}
       @closed=${(event) => event.stopPropagation()}
       >${options.map((option) => html`<mwc-list-item .value=${option.value}>${option.label}</mwc-list-item>`)}</ha-select
@@ -1664,27 +1701,69 @@ class SomtodayCardEditor extends LitElement {
     this._config = { ...this._config, students };
     fireConfigChanged(this, this._config);
   }
+  _removeStudent(index) {
+    const students = this._config.students.filter((_, i) => i !== index);
+    this._config = { ...this._config, students };
+    fireConfigChanged(this, this._config);
+  }
+  _addStudent() {
+    const students = [...(this._config.students || []), { name: "" }];
+    this._config = { ...this._config, students };
+    fireConfigChanged(this, this._config);
+  }
+  _studentGradeLevel(index, value) {
+    const students = this._config.students.map((student, i) => {
+      if (i !== index) return student;
+      const next = { ...student };
+      if (value === "card") delete next.grade_level;
+      else next.grade_level = value;
+      return next;
+    });
+    this._config = { ...this._config, students };
+    fireConfigChanged(this, this._config);
+  }
+  /** The subject colours as an ordered list of [subject, colour] rows, including unfinished ones. */
+  _colorRows() {
+    if (!this._rows) this._rows = Object.entries(this._config.subject_colors || {});
+    return this._rows;
+  }
+  _setColorRows(rows) {
+    this._rows = rows;
+    const mapping = {};
+    for (const [subject, color] of rows) {
+      if (subject && subject.trim() && color) mapping[subject.trim()] = color;
+    }
+    const next = { ...this._config };
+    if (Object.keys(mapping).length) next.subject_colors = mapping;
+    else delete next.subject_colors;
+    this._config = next;
+    fireConfigChanged(this, this._config);
+    this.requestUpdate();
+  }
+  _hexFor(color) {
+    return /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#1e88e5";
+  }
   render() {
     if (!this._config) return html``;
-    const entities = [
-      ["week_entity", "Week sensor"],
-      ["today_entity", "Today sensor"],
-      ["day_entity", "School day sensor"],
-      ["current_lesson_entity", "Current lesson sensor"],
-      ["next_lesson_entity", "Next lesson sensor"],
-      ["homework_entity", "Homework sensor"],
-      ["next_test_entity", "Next test sensor"],
-      ["base_schedule_entity", "Base schedule sensor (optional)"],
-      ["planner_entity", "Planner sensor (optional)"],
-      ["next_week_entity", "Next week sensor"],
-      ["upcoming_work_entity", "Upcoming schoolwork sensor"],
-      ["changes_entity", "Schedule changes sensor"],
-      ["next_holiday_entity", "Next holiday sensor"],
-      ["school_class_entity", "Class sensor"],
-      ["assignments_entity", "Assignments sensor"],
-      ["announcements_entity", "Somtoday notices sensor"],
-    ];
     const strings = TRANSLATIONS[this.hass?.locale?.language?.startsWith("nl") ? "nl" : "en"];
+    const entities = [
+      "week_entity",
+      "today_entity",
+      "day_entity",
+      "current_lesson_entity",
+      "next_lesson_entity",
+      "homework_entity",
+      "next_test_entity",
+      "base_schedule_entity",
+      "planner_entity",
+      "next_week_entity",
+      "upcoming_work_entity",
+      "changes_entity",
+      "next_holiday_entity",
+      "school_class_entity",
+      "assignments_entity",
+      "announcements_entity",
+    ].map((key) => [key, strings[`editor_ent_${key}`]]);
     const sections = [
       "show_holidays",
       "show_school_year",
@@ -1700,29 +1779,46 @@ class SomtodayCardEditor extends LitElement {
     const students = this._config.students || [];
     const several = students.length > 1;
     const manual = this._config.student_order !== "name";
+    const rows = this._colorRows();
+    const levelOptions = GRADE_LEVELS.map((level) => ({
+      value: level,
+      label: strings[`grade_level_${level}`],
+    }));
     return html`<div class="editor">
       <ha-textfield
-        label="Title"
+        .label=${strings.editor_title}
         .value=${this._config.title || "Somtoday"}
         @change=${(event) => this._set("title", event.target.value)}
       ></ha-textfield
-      >${this._select("Default view", "default_view", this._config.default_view || "week", VIEWS.map((view) => ({ value: view, label: view })))}${this._select(
+      >${this._select(
+        strings.editor_default_view,
+        "default_view",
+        this._config.default_view || "week",
+        VIEWS.map((view) => ({ value: view, label: strings[view] || view })),
+      )}${this._select(
         strings.editor_grade_level,
         "grade_level",
         this._config.grade_level || "both_main_first",
-        GRADE_LEVELS.map((level) => ({ value: level, label: strings[`grade_level_${level}`] })),
-      )}${several
-        ? html`<ha-formfield label="Show all children side by side on Today and Tomorrow">
+        levelOptions,
+      )}
+      <ha-formfield .label=${strings.editor_show_view_tabs}>
+        <ha-switch
+          .checked=${this._config.show_view_tabs !== false}
+          @change=${(event) => this._set("show_view_tabs", event.target.checked)}
+        ></ha-switch>
+      </ha-formfield>
+      ${several
+        ? html`<ha-formfield .label=${strings.editor_show_all_students}>
               <ha-switch
                 .checked=${this._config.show_all_students === true}
                 @change=${(event) => this._set("show_all_students", event.target.checked)}
               ></ha-switch>
             </ha-formfield>
-            ${this._select("Order of the children", "student_order", manual ? "manual" : "name", [
-              { value: "manual", label: "Own order" },
-              { value: "name", label: "Alphabetical" },
+            ${this._select(strings.editor_student_order, "student_order", manual ? "manual" : "name", [
+              { value: "manual", label: strings.editor_order_manual },
+              { value: "name", label: strings.editor_order_name },
             ])}
-            ${manual ? html`<p class="help">Use the arrows next to each child to change the order.</p>` : ""}`
+            ${manual ? html`<p class="help">${strings.editor_order_help}</p>` : ""}`
         : ""}<h3>${strings.editor_sections}</h3>
       <div class="toggles">
         ${sections.map(
@@ -1734,24 +1830,64 @@ class SomtodayCardEditor extends LitElement {
           </ha-formfield>`,
         )}
       </div>
+      <h3>${strings.editor_subject_colors}</h3>
+      <p class="help">${strings.editor_subject_colors_help}</p>
+      ${rows.map(
+        ([subject, color], index) => html`<div class="color-row">
+          <ha-textfield
+            .label=${strings.editor_subject}
+            .value=${subject}
+            @change=${(event) =>
+              this._setColorRows(rows.map((row, i) => (i === index ? [event.target.value, row[1]] : row)))}
+          ></ha-textfield>
+          <input
+            type="color"
+            .value=${this._hexFor(color)}
+            title=${strings.editor_color}
+            @input=${(event) =>
+              this._setColorRows(rows.map((row, i) => (i === index ? [row[0], event.target.value] : row)))}
+          />
+          <button
+            class="move"
+            title=${strings.editor_remove_subject}
+            aria-label=${strings.editor_remove_subject}
+            @click=${() => this._setColorRows(rows.filter((_, i) => i !== index))}
+          >
+            <ha-icon icon="mdi:delete-outline"></ha-icon>
+          </button>
+        </div>`,
+      )}
+      <ha-button @click=${() => this._setColorRows([...rows, ["", "#1e88e5"]])}>
+        <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>${strings.editor_add_subject}
+      </ha-button>
       <p class="help">${strings.editor_records_hint}</p>${students.map(
         (student, index) =>
           html`<div class="student">
             <div class="student-head">
-              <h3>${student.name || `Student ${index + 1}`}</h3>
+              <h3>${student.name || `${strings.editor_student_fallback} ${index + 1}`}</h3>
               ${several && manual
-                ? html`<button class="move" title="Move up" aria-label="Move up" ?disabled=${index === 0} @click=${() => this._moveStudent(index, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-                    <button class="move" title="Move down" aria-label="Move down" ?disabled=${index === students.length - 1} @click=${() => this._moveStudent(index, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>`
+                ? html`<button class="move" title=${strings.editor_move_up} aria-label=${strings.editor_move_up} ?disabled=${index === 0} @click=${() => this._moveStudent(index, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+                    <button class="move" title=${strings.editor_move_down} aria-label=${strings.editor_move_down} ?disabled=${index === students.length - 1} @click=${() => this._moveStudent(index, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>`
                 : ""}
+              <button class="move" title=${strings.editor_remove_student} aria-label=${strings.editor_remove_student} @click=${() => this._removeStudent(index)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>
             </div>
             <ha-textfield
-              label="Student name"
+              .label=${strings.editor_student_name}
               .value=${student.name || ""}
               @change=${(event) => this._studentSet(index, "name", event.target.value)}
-            ></ha-textfield
-            >${entities.map(([key, label]) => html`<ha-entity-picker .hass=${this.hass} .value=${student[key] || ""} .label=${label} .includeDomains=${["sensor"]} @value-changed=${(event) => this._studentSet(index, key, event.detail.value)}></ha-entity-picker>`)}
+            ></ha-textfield>
+            ${this._studentSelect(
+              strings.editor_student_grade_level,
+              student.grade_level || "card",
+              [{ value: "card", label: strings.editor_grade_level_card }, ...levelOptions],
+              (value) => this._studentGradeLevel(index, value),
+            )}
+            ${entities.map(([key, label]) => html`<ha-entity-picker .hass=${this.hass} .value=${student[key] || ""} .label=${label} .includeDomains=${["sensor"]} @value-changed=${(event) => this._studentSet(index, key, event.detail.value)}></ha-entity-picker>`)}
           </div>`,
       )}
+      <ha-button @click=${() => this._addStudent()}>
+        <ha-icon slot="start" icon="mdi:account-plus-outline"></ha-icon>${strings.editor_add_student}
+      </ha-button>
     </div>`;
   }
 }

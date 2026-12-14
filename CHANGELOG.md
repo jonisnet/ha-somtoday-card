@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.2
+
+### Added
+
+- **Everything in the card editor.** The editor now also sets whether the view tabs are shown,
+  the colour per subject (with a colour picker), the grade level per child, and lets you add and
+  remove children. Nothing needs the YAML editor any more.
+
+### Fixed
+
+- **Card editor in Dutch.** Every label in the editor is translated; the start view shows its
+  names instead of internal keys.
+
 ## 0.4.1
 
 ### Added

@@ -1,4 +1,4 @@
-/* Somtoday Card v0.4.1 */
+/* Somtoday Card v0.4.2 */
 (() => {
   // src/helpers.js
   var VIEWS = [
@@ -718,6 +718,44 @@
       editor_show_absences: "Absences",
       editor_show_measures: "Measures",
       editor_show_messages: "Messages",
+      editor_title: "Title",
+      editor_default_view: "Default view",
+      editor_show_view_tabs: "Show the view tabs in the card",
+      editor_show_all_students: "Show all children side by side on Today and Tomorrow",
+      editor_student_order: "Order of the children",
+      editor_order_manual: "Own order",
+      editor_order_name: "Alphabetical",
+      editor_order_help: "Use the arrows next to each child to change the order.",
+      editor_move_up: "Move up",
+      editor_move_down: "Move down",
+      editor_student_name: "Name",
+      editor_student_fallback: "Child",
+      editor_student_grade_level: "Grade level for this child",
+      editor_grade_level_card: "Same as the card",
+      editor_add_student: "Add child",
+      editor_remove_student: "Remove child",
+      editor_subject_colors: "Subject colours",
+      editor_subject_colors_help: "Optional. Subjects without a colour get a fixed colour of their own. Use the subject as it appears in the timetable, e.g. ne or Nederlands.",
+      editor_subject: "Subject",
+      editor_color: "Colour",
+      editor_add_subject: "Add subject colour",
+      editor_remove_subject: "Remove",
+      editor_ent_week_entity: "Week sensor",
+      editor_ent_today_entity: "Today sensor",
+      editor_ent_day_entity: "School day sensor",
+      editor_ent_current_lesson_entity: "Current lesson sensor",
+      editor_ent_next_lesson_entity: "Next lesson sensor",
+      editor_ent_homework_entity: "Homework sensor",
+      editor_ent_next_test_entity: "Next test sensor",
+      editor_ent_base_schedule_entity: "Base schedule sensor (optional)",
+      editor_ent_planner_entity: "Planner sensor (optional)",
+      editor_ent_next_week_entity: "Next week sensor",
+      editor_ent_upcoming_work_entity: "Upcoming schoolwork sensor",
+      editor_ent_changes_entity: "Schedule changes sensor",
+      editor_ent_next_holiday_entity: "Next holiday sensor",
+      editor_ent_school_class_entity: "Class sensor",
+      editor_ent_assignments_entity: "Assignments sensor",
+      editor_ent_announcements_entity: "Somtoday notices sensor",
       editor_records_hint: "Grades, absences, measures and messages only appear for Home Assistant users the owner has given access in the Somtoday integration options."
     },
     nl: {
@@ -846,12 +884,50 @@
       editor_show_absences: "Afwezigheid",
       editor_show_measures: "Maatregelen",
       editor_show_messages: "Berichten",
+      editor_title: "Titel",
+      editor_default_view: "Startweergave",
+      editor_show_view_tabs: "Tabbladen in de kaart tonen",
+      editor_show_all_students: "Alle kinderen naast elkaar bij Vandaag en Morgen",
+      editor_student_order: "Volgorde van de kinderen",
+      editor_order_manual: "Eigen volgorde",
+      editor_order_name: "Alfabetisch",
+      editor_order_help: "Zet de volgorde met de pijltjes naast elk kind.",
+      editor_move_up: "Omhoog",
+      editor_move_down: "Omlaag",
+      editor_student_name: "Naam",
+      editor_student_fallback: "Kind",
+      editor_student_grade_level: "Cijferniveau voor dit kind",
+      editor_grade_level_card: "Zoals de kaart",
+      editor_add_student: "Kind toevoegen",
+      editor_remove_student: "Kind verwijderen",
+      editor_subject_colors: "Vakkleuren",
+      editor_subject_colors_help: "Optioneel. Vakken zonder kleur krijgen een vaste eigen kleur. Gebruik het vak zoals het in het rooster staat, bijv. ne of Nederlands.",
+      editor_subject: "Vak",
+      editor_color: "Kleur",
+      editor_add_subject: "Vakkleur toevoegen",
+      editor_remove_subject: "Verwijderen",
+      editor_ent_week_entity: "Weeksensor",
+      editor_ent_today_entity: "Vandaag-sensor",
+      editor_ent_day_entity: "Schooldagsensor",
+      editor_ent_current_lesson_entity: "Huidige les",
+      editor_ent_next_lesson_entity: "Volgende les",
+      editor_ent_homework_entity: "Huiswerk",
+      editor_ent_next_test_entity: "Volgende toets",
+      editor_ent_base_schedule_entity: "Basisrooster (optioneel)",
+      editor_ent_planner_entity: "Planner (optioneel)",
+      editor_ent_next_week_entity: "Volgende week",
+      editor_ent_upcoming_work_entity: "Komend schoolwerk",
+      editor_ent_changes_entity: "Roosterwijzigingen",
+      editor_ent_next_holiday_entity: "Volgende vakantie",
+      editor_ent_school_class_entity: "Klas",
+      editor_ent_assignments_entity: "Inleveropdrachten",
+      editor_ent_announcements_entity: "Somtoday-mededelingen",
       editor_records_hint: "Cijfers, afwezigheid, maatregelen en berichten verschijnen alleen voor Home Assistant-gebruikers die de eigenaar daar in de opties van de Somtoday-integratie toegang toe heeft gegeven."
     }
   };
 
   // src/somtoday-card.js
-  var VERSION = true ? "0.4.1" : "dev";
+  var VERSION = true ? "0.4.2" : "dev";
   var DAY_VIEWS = ["day", "tomorrow", "changes"];
   var ALL_STUDENTS = -1;
   var getLit = () => {
@@ -2255,6 +2331,23 @@
       font-size: 0.85rem;
       margin: -4px 0 0;
     }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-row ha-textfield {
+      flex: 1;
+    }
+    .color-row input[type="color"] {
+      width: 44px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      background: none;
+      cursor: pointer;
+    }
     .toggles {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -2262,6 +2355,10 @@
     }
   `;
     setConfig(config) {
+      const complete = Object.fromEntries(
+        (this._rows || []).filter(([subject, color]) => subject && subject.trim() && color).map(([s, c]) => [s.trim(), c])
+      );
+      if (JSON.stringify(complete) !== JSON.stringify(config.subject_colors || {})) this._rows = null;
       this._config = { ...config, students: normalizeStudents(config) };
     }
     /**
@@ -2278,6 +2375,20 @@
       @selected=${(event) => {
         const chosen = event.detail?.value ?? event.target.value;
         if (chosen !== void 0 && chosen !== null && chosen !== "" && chosen !== value) this._set(key, chosen);
+      }}
+      @closed=${(event) => event.stopPropagation()}
+      >${options.map((option) => html`<mwc-list-item .value=${option.value}>${option.label}</mwc-list-item>`)}</ha-select
+    >`;
+    }
+    /** Same dropdown as _select, for a value that does not live at the top of the config. */
+    _studentSelect(label, value, options, onChange) {
+      return html`<ha-select
+      .label=${label}
+      .value=${value}
+      .options=${options}
+      @selected=${(event) => {
+        const chosen = event.detail?.value ?? event.target.value;
+        if (chosen !== void 0 && chosen !== null && chosen !== "" && chosen !== value) onChange(chosen);
       }}
       @closed=${(event) => event.stopPropagation()}
       >${options.map((option) => html`<mwc-list-item .value=${option.value}>${option.label}</mwc-list-item>`)}</ha-select
@@ -2302,27 +2413,69 @@
       this._config = { ...this._config, students };
       fireConfigChanged(this, this._config);
     }
+    _removeStudent(index) {
+      const students = this._config.students.filter((_, i) => i !== index);
+      this._config = { ...this._config, students };
+      fireConfigChanged(this, this._config);
+    }
+    _addStudent() {
+      const students = [...this._config.students || [], { name: "" }];
+      this._config = { ...this._config, students };
+      fireConfigChanged(this, this._config);
+    }
+    _studentGradeLevel(index, value) {
+      const students = this._config.students.map((student, i) => {
+        if (i !== index) return student;
+        const next = { ...student };
+        if (value === "card") delete next.grade_level;
+        else next.grade_level = value;
+        return next;
+      });
+      this._config = { ...this._config, students };
+      fireConfigChanged(this, this._config);
+    }
+    /** The subject colours as an ordered list of [subject, colour] rows, including unfinished ones. */
+    _colorRows() {
+      if (!this._rows) this._rows = Object.entries(this._config.subject_colors || {});
+      return this._rows;
+    }
+    _setColorRows(rows) {
+      this._rows = rows;
+      const mapping = {};
+      for (const [subject, color] of rows) {
+        if (subject && subject.trim() && color) mapping[subject.trim()] = color;
+      }
+      const next = { ...this._config };
+      if (Object.keys(mapping).length) next.subject_colors = mapping;
+      else delete next.subject_colors;
+      this._config = next;
+      fireConfigChanged(this, this._config);
+      this.requestUpdate();
+    }
+    _hexFor(color) {
+      return /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#1e88e5";
+    }
     render() {
       if (!this._config) return html``;
-      const entities = [
-        ["week_entity", "Week sensor"],
-        ["today_entity", "Today sensor"],
-        ["day_entity", "School day sensor"],
-        ["current_lesson_entity", "Current lesson sensor"],
-        ["next_lesson_entity", "Next lesson sensor"],
-        ["homework_entity", "Homework sensor"],
-        ["next_test_entity", "Next test sensor"],
-        ["base_schedule_entity", "Base schedule sensor (optional)"],
-        ["planner_entity", "Planner sensor (optional)"],
-        ["next_week_entity", "Next week sensor"],
-        ["upcoming_work_entity", "Upcoming schoolwork sensor"],
-        ["changes_entity", "Schedule changes sensor"],
-        ["next_holiday_entity", "Next holiday sensor"],
-        ["school_class_entity", "Class sensor"],
-        ["assignments_entity", "Assignments sensor"],
-        ["announcements_entity", "Somtoday notices sensor"]
-      ];
       const strings = TRANSLATIONS[this.hass?.locale?.language?.startsWith("nl") ? "nl" : "en"];
+      const entities = [
+        "week_entity",
+        "today_entity",
+        "day_entity",
+        "current_lesson_entity",
+        "next_lesson_entity",
+        "homework_entity",
+        "next_test_entity",
+        "base_schedule_entity",
+        "planner_entity",
+        "next_week_entity",
+        "upcoming_work_entity",
+        "changes_entity",
+        "next_holiday_entity",
+        "school_class_entity",
+        "assignments_entity",
+        "announcements_entity"
+      ].map((key) => [key, strings[`editor_ent_${key}`]]);
       const sections = [
         "show_holidays",
         "show_school_year",
@@ -2338,28 +2491,45 @@
       const students = this._config.students || [];
       const several = students.length > 1;
       const manual = this._config.student_order !== "name";
+      const rows = this._colorRows();
+      const levelOptions = GRADE_LEVELS.map((level) => ({
+        value: level,
+        label: strings[`grade_level_${level}`]
+      }));
       return html`<div class="editor">
       <ha-textfield
-        label="Title"
+        .label=${strings.editor_title}
         .value=${this._config.title || "Somtoday"}
         @change=${(event) => this._set("title", event.target.value)}
       ></ha-textfield
-      >${this._select("Default view", "default_view", this._config.default_view || "week", VIEWS.map((view) => ({ value: view, label: view })))}${this._select(
+      >${this._select(
+        strings.editor_default_view,
+        "default_view",
+        this._config.default_view || "week",
+        VIEWS.map((view) => ({ value: view, label: strings[view] || view }))
+      )}${this._select(
         strings.editor_grade_level,
         "grade_level",
         this._config.grade_level || "both_main_first",
-        GRADE_LEVELS.map((level) => ({ value: level, label: strings[`grade_level_${level}`] }))
-      )}${several ? html`<ha-formfield label="Show all children side by side on Today and Tomorrow">
+        levelOptions
+      )}
+      <ha-formfield .label=${strings.editor_show_view_tabs}>
+        <ha-switch
+          .checked=${this._config.show_view_tabs !== false}
+          @change=${(event) => this._set("show_view_tabs", event.target.checked)}
+        ></ha-switch>
+      </ha-formfield>
+      ${several ? html`<ha-formfield .label=${strings.editor_show_all_students}>
               <ha-switch
                 .checked=${this._config.show_all_students === true}
                 @change=${(event) => this._set("show_all_students", event.target.checked)}
               ></ha-switch>
             </ha-formfield>
-            ${this._select("Order of the children", "student_order", manual ? "manual" : "name", [
-        { value: "manual", label: "Own order" },
-        { value: "name", label: "Alphabetical" }
+            ${this._select(strings.editor_student_order, "student_order", manual ? "manual" : "name", [
+        { value: "manual", label: strings.editor_order_manual },
+        { value: "name", label: strings.editor_order_name }
       ])}
-            ${manual ? html`<p class="help">Use the arrows next to each child to change the order.</p>` : ""}` : ""}<h3>${strings.editor_sections}</h3>
+            ${manual ? html`<p class="help">${strings.editor_order_help}</p>` : ""}` : ""}<h3>${strings.editor_sections}</h3>
       <div class="toggles">
         ${sections.map(
         (key) => html`<ha-formfield .label=${strings[`editor_${key}`]}>
@@ -2370,21 +2540,59 @@
           </ha-formfield>`
       )}
       </div>
+      <h3>${strings.editor_subject_colors}</h3>
+      <p class="help">${strings.editor_subject_colors_help}</p>
+      ${rows.map(
+        ([subject, color], index) => html`<div class="color-row">
+          <ha-textfield
+            .label=${strings.editor_subject}
+            .value=${subject}
+            @change=${(event) => this._setColorRows(rows.map((row, i) => i === index ? [event.target.value, row[1]] : row))}
+          ></ha-textfield>
+          <input
+            type="color"
+            .value=${this._hexFor(color)}
+            title=${strings.editor_color}
+            @input=${(event) => this._setColorRows(rows.map((row, i) => i === index ? [row[0], event.target.value] : row))}
+          />
+          <button
+            class="move"
+            title=${strings.editor_remove_subject}
+            aria-label=${strings.editor_remove_subject}
+            @click=${() => this._setColorRows(rows.filter((_, i) => i !== index))}
+          >
+            <ha-icon icon="mdi:delete-outline"></ha-icon>
+          </button>
+        </div>`
+      )}
+      <ha-button @click=${() => this._setColorRows([...rows, ["", "#1e88e5"]])}>
+        <ha-icon slot="start" icon="mdi:palette-outline"></ha-icon>${strings.editor_add_subject}
+      </ha-button>
       <p class="help">${strings.editor_records_hint}</p>${students.map(
         (student, index) => html`<div class="student">
             <div class="student-head">
-              <h3>${student.name || `Student ${index + 1}`}</h3>
-              ${several && manual ? html`<button class="move" title="Move up" aria-label="Move up" ?disabled=${index === 0} @click=${() => this._moveStudent(index, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-                    <button class="move" title="Move down" aria-label="Move down" ?disabled=${index === students.length - 1} @click=${() => this._moveStudent(index, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>` : ""}
+              <h3>${student.name || `${strings.editor_student_fallback} ${index + 1}`}</h3>
+              ${several && manual ? html`<button class="move" title=${strings.editor_move_up} aria-label=${strings.editor_move_up} ?disabled=${index === 0} @click=${() => this._moveStudent(index, -1)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+                    <button class="move" title=${strings.editor_move_down} aria-label=${strings.editor_move_down} ?disabled=${index === students.length - 1} @click=${() => this._moveStudent(index, 1)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>` : ""}
+              <button class="move" title=${strings.editor_remove_student} aria-label=${strings.editor_remove_student} @click=${() => this._removeStudent(index)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>
             </div>
             <ha-textfield
-              label="Student name"
+              .label=${strings.editor_student_name}
               .value=${student.name || ""}
               @change=${(event) => this._studentSet(index, "name", event.target.value)}
-            ></ha-textfield
-            >${entities.map(([key, label]) => html`<ha-entity-picker .hass=${this.hass} .value=${student[key] || ""} .label=${label} .includeDomains=${["sensor"]} @value-changed=${(event) => this._studentSet(index, key, event.detail.value)}></ha-entity-picker>`)}
+            ></ha-textfield>
+            ${this._studentSelect(
+          strings.editor_student_grade_level,
+          student.grade_level || "card",
+          [{ value: "card", label: strings.editor_grade_level_card }, ...levelOptions],
+          (value) => this._studentGradeLevel(index, value)
+        )}
+            ${entities.map(([key, label]) => html`<ha-entity-picker .hass=${this.hass} .value=${student[key] || ""} .label=${label} .includeDomains=${["sensor"]} @value-changed=${(event) => this._studentSet(index, key, event.detail.value)}></ha-entity-picker>`)}
           </div>`
       )}
+      <ha-button @click=${() => this._addStudent()}>
+        <ha-icon slot="start" icon="mdi:account-plus-outline"></ha-icon>${strings.editor_add_student}
+      </ha-button>
     </div>`;
     }
   };
